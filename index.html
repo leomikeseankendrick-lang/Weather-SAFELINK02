@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SafeLink</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  body { font-family: Arial; background: linear-gradient(to bottom, #a1c4fd, #c2e9fb); color: #333; margin: 0; padding: 0; scroll-behavior: smooth; }
+  header { background: rgba(0,64,128,0.85); color: white; padding: 20px; text-align: center; }
+  header h1 { margin-bottom: 10px; }
+  header nav a { color: #004080; margin: 0 10px; text-decoration: none; font-weight: bold; }
+  header nav a:hover { text-decoration: underline; }
+  main { padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+  section { width: 100%; max-width: 900px; }
+  .card { background: rgba(255,255,255,0.9); border-radius: 15px; padding: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); transition: transform 0.3s; }
+  .card:hover { transform: scale(1.02); }
+  .card h2 { margin-bottom: 15px; color: #004080; }
+  .field { display: flex; justify-content: space-between; padding: 5px 0; }
+  .field i { margin-right: 10px; color: #004080; }
+  .label { font-weight: bold; }
+  .safe { color: green; font-weight: bold; }  
+  .caution { color: orange; font-weight: bold; }
+  .danger { color: red; font-weight: bold; }
+  ul { padding-left: 20px; list-style-type: disc; }
+  button { background: #004080; color: white; border: none; padding: 10px 20px; border-radius: 10px; cursor: pointer; margin-top: 10px; font-size: 1rem; }
+  button:hover { background: #0060c0; }
+  footer { text-align: center; padding: 15px; background: rgba(0,64,128,0.85); color: white; margin-top: 20px; }
+  @media(max-width: 600px) { .field { flex-direction: column; align-items: flex-start; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>SafeLink</h1>
+  <nav>
+    <a href="#weather">Weather</a> | 
+    <a href="#tips">Fishing Tips</a>
+  </nav>
+</header>
+
+<main>
+  <section id="weather">
+    <div class="card">
+      <h2>Current Weather</h2>
+      <div class="field"><i class="fas fa-temperature-high"></i><span class="label">Temperature:</span> <span id="temp">--</span> °C (<span id="temp_desc">--</span>)</div>
+      <div class="field"><i class="fas fa-wind"></i><span class="label">Wind:</span> <span id="wind">--</span> mps (<span id="wind_desc">--</span>)</div>
+      <div class="field"><i class="fas fa-cloud-rain"></i><span class="label">Rain:</span> <span id="rain">--</span> mm (<span id="rain_desc">--</span>)</div>
+      <div class="field"><i class="fas fa-tachometer-alt"></i><span class="label">Air Pressure:</span> <span id="pressure">--</span> hPa (<span id="pressure_desc">--</span>)</div>
+      <div class="field"><i class="fas fa-water"></i><span class="label">Sea Level:</span> <span id="seaLevel">--</span> (<span id="seaLevel_desc">--</span>)</div>
+      <div class="field"><i class="fas fa-tint"></i><span class="label">Humidity:</span> <span id="humidity">--</span>% (<span id="humidity_desc">--</span>)</div>
+      <div class="field"><i class="fas fa-fish"></i><span class="label">Fishing Status:</span> <span id="fishing">--</span></div>
+      <button onclick="document.getElementById('howItWorks').scrollIntoView({behavior:'smooth'})">How It Works</button>
+    </div>
+  </section>
+
+  <section id="tips">
+    <div class="card">
+      <h2>Fishing Tips</h2>
+      <ul id="tipsList"></ul>
+    </div>
+  </section>
+
+  <section id="howItWorks">
+    <div class="card">
+      <h2>How SafeLink Works</h2>
+      <p>SafeLink uses an ESP32 device connected to sensors (temperature, wind, rain, pressure, sea level, humidity) and the SIM800L module to monitor real-time weather conditions. It automatically sends alerts and updates based on detected dangerous conditions. The system calculates fishing safety and provides tips depending on environmental data. Manual requests can be sent via SMS, and all data can be accessed live on this website.</p>
+      <ul>
+        <li>Weather data fetched via OpenWeatherMap API</li>
+        <li>Fishing safety calculated using ESP32 sensor inputs</li>
+        <li>SMS alerts and automated calls for dangerous conditions</li>
+        <li>Real-time updates every 10 minutes</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  © 2026 SafeLink
+</footer>
+
+<script>
+const JSON_URL = "YOUR_JSON_ENDPOINT_URL"; // Replace with your Google Apps Script JSON
+
+function getFishingTips(data){
+  let tips = [];
+
+  // Temperature
+  const t = parseFloat(data.temp);
+  if(t<24) tips.push("Water is cool, fish less active.");
+  else if(t<30) tips.push("Temperature normal, fish are active.");
+  else if(t<34) tips.push("Fish seek shade, plan accordingly.");
+  else tips.push("Extreme heat, fish may avoid surface.");
+
+  // Wind
+  const w = parseFloat(data.wind);
+  if(w<2) tips.push("Calm wind, safe for small boats.");
+  else if(w<5) tips.push("Light wind, manageable conditions.");
+  else if(w<8) tips.push("Moderate wind, risky offshore.");
+  else tips.push("Strong wind, stay on land.");
+
+  // Rain
+  const r = parseFloat(data.rain);
+  if(r===0) tips.push("No rain, clear waters.");
+  else if(r<2) tips.push("Light rain, fish active.");
+  else if(r<5) tips.push("Moderate rain, prefer sheltered areas.");
+  else tips.push("Heavy rain, dangerous, avoid fishing.");
+
+  // Pressure
+  const p = parseFloat(data.pressure);
+  if(p<1000) tips.push("Low pressure, storm risk.");
+  else if(p<1005) tips.push("Unstable pressure, monitor conditions.");
+  else if(p<1015) tips.push("Normal pressure, stable conditions.");
+  else tips.push("High pressure, excellent for fishing.");
+
+  // Sea Level
+  const s = parseFloat(data.sea_level);
+  if(s<1005) tips.push("Sea rough, boats risky.");
+  else if(s<1015) tips.push("Sea moderately stable.");
+  else tips.push("Sea stable, safe to fish.");
+
+  // Humidity
+  const h = parseFloat(data.humidity);
+  if(h<60) tips.push("Low humidity, dry air.");
+  else if(h<80) tips.push("Normal humidity, comfortable.");
+  else tips.push("Very humid, fish may behave differently.");
+
+  tips.push("Overall: " + data.fishing_status);
+  return tips;
+}
+
+async function fetchWeather(){
+  try{
+    const response = await fetch(JSON_URL);
+    const data = await response.json();
+
+    // Update weather fields
+    document.getElementById("temp").innerText = data.temp;
+    document.getElementById("temp_desc").innerText = data.temp_desc;
+    document.getElementById("wind").innerText = data.wind;
+    document.getElementById("wind_desc").innerText = data.wind_desc;
+    document.getElementById("rain").innerText = data.rain;
+    document.getElementById("rain_desc").innerText = data.rain_desc;
+    document.getElementById("pressure").innerText = data.pressure;
+    document.getElementById("pressure_desc").innerText = data.pressure_desc;
+    document.getElementById("seaLevel").innerText = data.sea_level;
+    document.getElementById("seaLevel_desc").innerText = data.sea_level_desc;
+    document.getElementById("humidity").innerText = data.humidity;
+    document.getElementById("humidity_desc").innerText = data.humidity_desc;
+
+    const fishingEl = document.getElementById("fishing");
+    fishingEl.innerText = data.fishing_status;
+    fishingEl.className = "";
+    if(data.fishing_status.toLowerCase().includes("safe")) fishingEl.classList.add("safe");
+    else if(data.fishing_status.toLowerCase().includes("risk")) fishingEl.classList.add("caution");
+    else fishingEl.classList.add("danger");
+
+    // Fishing tips
+    const tipsList = document.getElementById("tipsList");
+    tipsList.innerHTML = "";
+    getFishingTips(data).forEach(tip => {
+      const li = document.createElement("li");
+      li.innerText = tip;
+      tipsList.appendChild(li);
+    });
+
+  } catch(err){
+    console.error("Failed to fetch weather:", err);
+  }
+}
+
+// Initial fetch and every 10 minutes (600000 ms)
+fetchWeather();
+setInterval(fetchWeather, 600000);
+</script>
+
+</body>
+</html>
